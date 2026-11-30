@@ -31,7 +31,7 @@ public final class ChannelScope {
   } // end method all
 
   /**
-   * Grants only the listed channels: at least one, each listed once, each 1 to 255 ASCII letters,
+   * Grants only the listed channels: at least one, each listed once, each 1 to 128 ASCII letters,
    * digits, hyphens or underscores. The references are copied.
    *
    * @param references the channel references

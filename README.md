@@ -11,12 +11,12 @@ Mints Celeris credentials on a trusted server. Your server authenticates a user,
 <dependency>
   <groupId>com.useceleris</groupId>
   <artifactId>celeris-server</artifactId>
-  <version>0.1.0</version>
+  <version>1.0.0</version>
 </dependency>
 ```
 
 ```kotlin
-implementation("com.useceleris:celeris-server:0.1.0")
+implementation("com.useceleris:celeris-server:1.0.0")
 ```
 
 Java 17 or newer, module `com.useceleris.server`. It signs with the JDK alone and brings in the client, `com.useceleris:celeris-client`, for the credential types and errors; `requires com.useceleris.server;` reads the client too.
@@ -65,7 +65,7 @@ Claims readEverything =
 
 | Builder method | Values                                                                                                                                                                | Default         |
 | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
-| `channels`     | `ChannelScope.all()` or `ChannelScope.restricted(references...)`: at least one, none repeated, each 1–255 ASCII letters, digits, `-` or `_`                          | required        |
+| `channels`     | `ChannelScope.all()` or `ChannelScope.restricted(references...)`: at least one, none repeated, each 1–128 ASCII letters, digits, `-` or `_`                          | required        |
 | `permissions`  | `SegmentPermissions.all(read, write)` or `SegmentPermissions.restricted(segmentClaims...)`, segment ids non-empty without CR or LF, none repeated; none listed grants nothing | required        |
 | `reference`    | the identity peers see in deliveries and presence: non-empty, without a colon, CR or LF                                                                               | omitted         |
 | `replay`       | `Replay.none()`, `Replay.backlog()` for all the server retains, or `Replay.lookback(duration)` in whole milliseconds, 0–4294967295 ms                                 | `Replay.none()` |

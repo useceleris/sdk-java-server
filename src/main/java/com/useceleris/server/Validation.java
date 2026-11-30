@@ -201,7 +201,7 @@ final class Validation {
     }
 
     if (reference.length() > Constants.MAXIMUM_CHANNEL_REFERENCE_LENGTH) {
-      return "Must be at most 255 characters";
+      return "Must be at most 128 characters";
     }
 
     for (int index = 0; index < reference.length(); index++) {

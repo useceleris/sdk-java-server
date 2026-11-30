@@ -15,7 +15,7 @@ final class Constants {
   static final Duration MAXIMUM_REPLAY_LOOKBACK = Duration.ofMillis(4_294_967_295L);
 
   // The longest channel reference the server accepts.
-  static final int MAXIMUM_CHANNEL_REFERENCE_LENGTH = 255;
+  static final int MAXIMUM_CHANNEL_REFERENCE_LENGTH = 128;
 
   // The signature is the hex HMAC-SHA512 of the encoded payload, keyed with the signing secret.
   static final String SIGNATURE_ALGORITHM = "HmacSHA512";
