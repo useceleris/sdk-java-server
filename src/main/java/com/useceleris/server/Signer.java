@@ -161,7 +161,7 @@ public final class Signer {
     } catch (GeneralSecurityException unavailable) {
       throw new CelerisException(
           ErrorCode.CONFIGURATION,
-          "Signing requires HmacSHA512, which this runtime does not provide.");
+          "Signing requires HmacSHA256, which this runtime does not provide.");
     }
   } // end method digest
 
