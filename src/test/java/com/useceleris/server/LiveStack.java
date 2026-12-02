@@ -154,7 +154,7 @@ final class LiveStack {
 
   static CelerisClient client(CredentialProvider credentialProvider) {
     return CelerisClient.create(
-        ClientOptions.builder(credentialProvider)
+        ClientOptions.builder(ENVIRONMENT.get("CELERIS_APP_ID"), credentialProvider)
             .baseUrl(websocketUrl())
             .allowInsecureLoopback(true)
             .build());

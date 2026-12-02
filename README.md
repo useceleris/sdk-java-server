@@ -142,7 +142,8 @@ CredentialProvider provider =
           return CompletableFuture.completedFuture(claims.build());
         });
 
-CelerisClient client = CelerisClient.create(ClientOptions.builder(provider).build());
+CelerisClient client =
+    CelerisClient.create(ClientOptions.builder(System.getenv("CELERIS_APP_ID"), provider).build());
 ```
 
 Every attempt calls your claims function afresh, on the thread that asks for credentials, and signs with a fresh timestamp; nothing in the request widens what the function returns. It returns a `CompletionStage`, so it may look claims up asynchronously. Cancelling an attempt cancels the claims stage, and claims that arrive afterwards are never signed. If the function fails or its claims do not build, the client's `connect()` reports a generic `TRANSPORT`; build the claims directly to see which rule failed. [examples/Quickstart.java](examples/com/useceleris/examples/Quickstart.java) is the whole flow as a program.
@@ -165,6 +166,18 @@ try {
 ```
 
 `sign` and `httpPublish` fail the same way when the clock reads a time outside the range the server accepts. A refused HTTP publish is `HttpPublishException`. Its message is always "The server refused the HTTP publish." and holds no secret, signature, body hash or body.
+
+## Development
+
+Until the client release, this package builds against the snapshot of [sdk-java-client](https://github.com/useceleris/sdk-java-client) that `pom.xml` names (`celeris-client.version`). Maven reads it from your local repository, so install the client first:
+
+```sh
+git clone https://github.com/useceleris/sdk-java-client ../sdk-java-client
+(cd ../sdk-java-client && ./mvnw install -DskipTests)
+./mvnw verify
+```
+
+`./mvnw verify -Plive` runs the live suites. They read `CELERIS_WS_URL`, `CELERIS_APP_ID`, `CELERIS_CLIENT_ID` and `CELERIS_SIGNING_SECRET` from `.env` or the environment.
 
 ## More documentation
 
