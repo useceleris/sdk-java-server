@@ -21,6 +21,10 @@ final class Fixtures {
 
   static final String SIGNING_SECRET = "synthetic-secret";
 
+  static final String APP_ID = "app_0123456789abcdef0123456789abcdef";
+
+  static final long PUBLISH_TIMESTAMP = 1_700_000_000_000L;
+
   private Fixtures() {}
 
   static Clock clockAt(long epochMilliseconds) {
@@ -35,6 +39,20 @@ final class Fixtures {
             .clock(clock)
             .build());
   } // end method signer
+
+  /** Publisher options with synthetic credentials and a fixed clock, which a test may change. */
+  static PublisherOptions.Builder publisherOptions() {
+    return PublisherOptions.builder()
+        .appId(APP_ID)
+        .clientId(CLIENT_ID)
+        .signingSecret(SIGNING_SECRET)
+        .clock(clockAt(PUBLISH_TIMESTAMP));
+  } // end method publisherOptions
+
+  /** A request for channel room-42, segment chat, with the text payload "hello". */
+  static HttpPublishRequest.Builder publishRequest() {
+    return HttpPublishRequest.builder().channel("room-42").segment("chat").payload("hello");
+  } // end method publishRequest
 
   /** The reference's "scoped" vector claims. */
   static Claims scopedClaims() {

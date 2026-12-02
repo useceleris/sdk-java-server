@@ -19,4 +19,20 @@ final class Constants {
 
   // The signature is the hex HMAC-SHA256 of the encoded payload, keyed with the signing secret.
   static final String SIGNATURE_ALGORITHM = "HmacSHA256";
+
+  // An HTTP publish sends the hex SHA-256 of its body in X-Celeris-Body-Sha256.
+  static final String BODY_HASH_ALGORITHM = "SHA-256";
+
+  static final String DEFAULT_BASE_URL = "https://realtime.useceleris.com";
+
+  // The server accepts an X-Celeris-Message-Id and an X-Celeris-Reference of 1 to 128 visible
+  // ASCII characters.
+  static final int MAXIMUM_PUBLISH_HEADER_LENGTH = 128;
+
+  // The largest integer that a JavaScript number holds exactly: the reference reads the wait time
+  // of a refusal only within this range.
+  static final long MAXIMUM_SAFE_INTEGER = 9_007_199_254_740_991L;
+
+  // The deepest JSON answer that is read; the server's answers have one level.
+  static final int MAXIMUM_JSON_DEPTH = 64;
 } // end class Constants

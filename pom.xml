@@ -10,7 +10,7 @@
   <packaging>jar</packaging>
 
   <name>Celeris Java server</name>
-  <description>Mints Celeris credentials on a trusted server: claims validation and signing.</description>
+  <description>Mints Celeris credentials on a trusted server: claims validation and signing, and HTTP publish.</description>
   <url>https://useceleris.com/docs/sdks/java/server</url>
 
   <licenses>

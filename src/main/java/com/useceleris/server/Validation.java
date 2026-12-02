@@ -2,6 +2,8 @@ package com.useceleris.server;
 
 import com.useceleris.client.CelerisException;
 import com.useceleris.client.ErrorCode;
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -21,8 +23,81 @@ final class Validation {
 
   private static final String UNPAIRED_SURROGATE = "Must not contain unpaired UTF-16 surrogates";
 
+  private static final String ABSOLUTE_HTTP_URL = "Must be an absolute http or https URL";
+
   static void validateSignerOptions(@Nullable String clientId, @Nullable String signingSecret) {
     List<String> failures = new ArrayList<>();
+    addSignerOptionFailures(failures, clientId, signingSecret);
+    throwIfFailed("signer options", failures);
+  } // end method validateSignerOptions
+
+  static void validatePublisherOptions(
+      @Nullable String clientId,
+      @Nullable String signingSecret,
+      @Nullable String appId,
+      String baseUrl) {
+    List<String> failures = new ArrayList<>();
+    addSignerOptionFailures(failures, clientId, signingSecret);
+
+    if (appId == null) {
+      failures.add(failure("appId", REQUIRED));
+    } else if (appId.isEmpty()) {
+      failures.add(failure("appId", EMPTY));
+    } else if (!appId.matches("[a-zA-Z0-9_]+")) {
+      failures.add(failure("appId", "Must contain only ASCII letters, digits or underscores (_)"));
+    }
+
+    String baseUrlRule = baseUrlRule(baseUrl);
+
+    if (baseUrlRule != null) {
+      failures.add(failure("baseUrl", baseUrlRule));
+    }
+
+    throwIfFailed("publisher options", failures);
+  } // end method validatePublisherOptions
+
+  static void validateHttpPublishRequest(
+      @Nullable String channel,
+      @Nullable String segment,
+      byte @Nullable [] payload,
+      @Nullable String messageId,
+      @Nullable String reference) {
+    List<String> failures = new ArrayList<>();
+    String channelRule = channel == null ? REQUIRED : channelReferenceRule(channel);
+
+    if (channelRule != null) {
+      failures.add(failure("channel", channelRule));
+    }
+
+    String segmentRule = segment == null ? REQUIRED : identifierRule(segment);
+
+    if (segmentRule != null) {
+      failures.add(failure("segment", segmentRule));
+    }
+
+    if (payload == null) {
+      failures.add(failure("payload", REQUIRED));
+    } else if (payload.length == 0) {
+      failures.add(failure("payload", EMPTY));
+    }
+
+    String messageIdRule = messageId == null ? null : publishHeaderRule(messageId);
+
+    if (messageIdRule != null) {
+      failures.add(failure("messageId", messageIdRule));
+    }
+
+    String referenceRule = reference == null ? null : publishHeaderRule(reference);
+
+    if (referenceRule != null) {
+      failures.add(failure("reference", referenceRule));
+    }
+
+    throwIfFailed("HTTP publish request", failures);
+  } // end method validateHttpPublishRequest
+
+  private static void addSignerOptionFailures(
+      List<String> failures, @Nullable String clientId, @Nullable String signingSecret) {
     String clientIdRule = clientId == null ? REQUIRED : colonFreeIdentifierRule(clientId);
     String signingSecretRule = signingSecret == null ? REQUIRED : textRule(signingSecret);
 
@@ -33,9 +108,7 @@ final class Validation {
     if (signingSecretRule != null) {
       failures.add(failure("signingSecret", signingSecretRule));
     }
-
-    throwIfFailed("signer options", failures);
-  } // end method validateSignerOptions
+  } // end method addSignerOptionFailures
 
   static void validateClaims(
       @Nullable ChannelScope channels,
@@ -217,6 +290,55 @@ final class Validation {
 
     return null;
   } // end method channelReferenceRule
+
+  /**
+   * Returns the rule a base URL breaks, or null when it is valid. The request path is appended to
+   * it, so a query string or a fragment would end up in the middle of the request URL.
+   */
+  private static @Nullable String baseUrlRule(String baseUrl) {
+    URI url;
+
+    try {
+      url = new URI(baseUrl);
+    } catch (URISyntaxException notUrl) {
+      return ABSOLUTE_HTTP_URL;
+    }
+
+    String scheme = url.getScheme();
+
+    if (scheme == null
+        || !(scheme.equalsIgnoreCase("http") || scheme.equalsIgnoreCase("https"))
+        || url.getHost() == null) {
+      return ABSOLUTE_HTTP_URL;
+    }
+
+    if (url.getRawUserInfo() != null || baseUrl.indexOf('?') >= 0 || baseUrl.indexOf('#') >= 0) {
+      return "Must not contain a username, a password, a query string or a fragment";
+    }
+
+    return null;
+  } // end method baseUrlRule
+
+  /** Returns the rule a message id or a reference of an HTTP publish breaks, or null. */
+  private static @Nullable String publishHeaderRule(String value) {
+    if (value.isEmpty()) {
+      return EMPTY;
+    }
+
+    if (value.length() > Constants.MAXIMUM_PUBLISH_HEADER_LENGTH) {
+      return "Must be at most 128 characters";
+    }
+
+    for (int index = 0; index < value.length(); index++) {
+      char character = value.charAt(index);
+
+      if (character < '!' || character > '~') {
+        return "Must contain only visible ASCII characters";
+      }
+    }
+
+    return null;
+  } // end method publishHeaderRule
 
   /** Reports whether text holds a high surrogate not followed by a low one, or a lone low one. */
   private static boolean hasUnpairedSurrogate(String text) {

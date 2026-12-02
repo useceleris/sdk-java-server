@@ -30,11 +30,18 @@ class PackageTest {
           "class ChannelScope",
           "class Claims",
           "class Claims.Builder",
+          "class HttpPublishException",
+          "class HttpPublishRequest",
+          "class HttpPublishRequest.Builder",
+          "class Publisher",
+          "class PublisherOptions",
+          "class PublisherOptions.Builder",
           "class Replay",
           "class SegmentPermissions",
           "class Signer",
           "class SignerOptions",
           "class SignerOptions.Builder",
+          "constructor HttpPublishResult(String, String)",
           "constructor SegmentClaim(String, boolean, boolean)",
           "interface ClaimsFunction",
           "method Claims.Builder.allowEcho(boolean): Claims.Builder",
@@ -44,6 +51,30 @@ class PackageTest {
           "method Claims.Builder.reference(String): Claims.Builder",
           "method Claims.Builder.replay(Replay): Claims.Builder",
           "method ClaimsFunction.claimsFor(CredentialRequest): CompletionStage",
+          "method HttpPublishException.retryAfterSeconds(): OptionalLong",
+          "method HttpPublishException.serverMessage(): Optional",
+          "method HttpPublishException.status(): int",
+          "method HttpPublishRequest.Builder.build(): HttpPublishRequest",
+          "method HttpPublishRequest.Builder.channel(String): HttpPublishRequest.Builder",
+          "method HttpPublishRequest.Builder.messageId(String): HttpPublishRequest.Builder",
+          "method HttpPublishRequest.Builder.payload(String): HttpPublishRequest.Builder",
+          "method HttpPublishRequest.Builder.payload(byte[]): HttpPublishRequest.Builder",
+          "method HttpPublishRequest.Builder.reference(String): HttpPublishRequest.Builder",
+          "method HttpPublishRequest.Builder.segment(String): HttpPublishRequest.Builder",
+          "method HttpPublishResult.equals(Object): boolean",
+          "method HttpPublishResult.hashCode(): int",
+          "method HttpPublishResult.messageId(): String",
+          "method HttpPublishResult.timestamp(): String",
+          "method HttpPublishResult.toString(): String",
+          "method Publisher.httpPublish(HttpPublishRequest): CompletableFuture",
+          "method PublisherOptions.Builder.appId(String): PublisherOptions.Builder",
+          "method PublisherOptions.Builder.baseUrl(String): PublisherOptions.Builder",
+          "method PublisherOptions.Builder.build(): PublisherOptions",
+          "method PublisherOptions.Builder.clientId(String): PublisherOptions.Builder",
+          "method PublisherOptions.Builder.clock(Clock): PublisherOptions.Builder",
+          "method PublisherOptions.Builder.signingSecret(String): PublisherOptions.Builder",
+          "method PublisherOptions.Builder.toString(): String",
+          "method PublisherOptions.toString(): String",
           "method SegmentClaim.equals(Object): boolean",
           "method SegmentClaim.hashCode(): int",
           "method SegmentClaim.read(): boolean",
@@ -58,10 +89,14 @@ class PackageTest {
           "method SignerOptions.Builder.signingSecret(String): SignerOptions.Builder",
           "method SignerOptions.Builder.toString(): String",
           "method SignerOptions.toString(): String",
+          "record HttpPublishResult",
           "record SegmentClaim",
           "static method ChannelScope.all(): ChannelScope",
           "static method ChannelScope.restricted(String...): ChannelScope",
           "static method Claims.builder(): Claims.Builder",
+          "static method HttpPublishRequest.builder(): HttpPublishRequest.Builder",
+          "static method Publisher.create(PublisherOptions): Publisher",
+          "static method PublisherOptions.builder(): PublisherOptions.Builder",
           "static method Replay.backlog(): Replay",
           "static method Replay.lookback(Duration): Replay",
           "static method Replay.none(): Replay",
@@ -109,7 +144,7 @@ class PackageTest {
   } // end method exportedSurfaceIsPinned
 
   @Test
-  void theModuleExportsOnePackageAndRequiresOnlyTheClient() throws Exception {
+  void theModuleExportsOnePackageAndRequiresOnlyTheClientAndTheHttpClient() throws Exception {
     ModuleDescriptor descriptor;
 
     try (InputStream input = Files.newInputStream(compiledClasses().resolve("module-info.class"))) {
@@ -125,7 +160,7 @@ class PackageTest {
             .collect(Collectors.toSet()));
     assertEquals(1, descriptor.exports().size());
     assertEquals(
-        Set.of("java.base", "com.useceleris.client transitive"),
+        Set.of("java.base", "java.net.http", "com.useceleris.client transitive"),
         descriptor.requires().stream()
             .map(
                 requires ->
@@ -138,7 +173,7 @@ class PackageTest {
             .collect(Collectors.toSet()));
     assertTrue(descriptor.opens().isEmpty() && descriptor.uses().isEmpty());
     assertTrue(descriptor.provides().isEmpty());
-  } // end method theModuleExportsOnePackageAndRequiresOnlyTheClient
+  } // end method theModuleExportsOnePackageAndRequiresOnlyTheClientAndTheHttpClient
 
   // The signing secret never leaves a trusted server: the package has no way to print or log.
   @Test

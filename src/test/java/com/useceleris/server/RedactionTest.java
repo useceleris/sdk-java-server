@@ -42,6 +42,23 @@ class RedactionTest {
   } // end method signerOptionsAndTheirBuilderPrintRedacted
 
   @Test
+  void publisherOptionsAndTheirBuilderPrintRedacted() {
+    PublisherOptions.Builder builder = Fixtures.publisherOptions().signingSecret(SECRET);
+
+    for (String rendering : renderings(builder)) {
+      assertEquals("PublisherOptions.Builder[redacted]", rendering);
+    }
+
+    for (String rendering : renderings(builder.build())) {
+      assertEquals("PublisherOptions[redacted]", rendering);
+    }
+
+    for (String rendering : renderings(Publisher.create(builder.build()))) {
+      assertFalse(rendering.contains(SECRET), rendering);
+    }
+  } // end method publisherOptionsAndTheirBuilderPrintRedacted
+
+  @Test
   void aSignerNeverPrintsTheSecret() {
     Signer signer =
         Signer.create(
