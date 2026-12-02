@@ -3,7 +3,7 @@
 [![Maven Central](https://img.shields.io/maven-central/v/com.useceleris/celeris-server.svg)](https://central.sonatype.com/artifact/com.useceleris/celeris-server)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-Mints Celeris credentials on a trusted server. Your server authenticates a user, decides what they may do, and signs those claims; the user's application connects with the result through [sdk-java-client](https://github.com/useceleris/sdk-java-client) or any other Celeris SDK, and never sees the signing secret.
+Mints Celeris credentials on a trusted server. Your server authenticates a user, decides what they may do, and signs those claims; the user's application connects with the result through [sdk-java-client](https://github.com/useceleris/sdk-java-client) or any other Celeris SDK, and never sees the signing secret. A `Publisher` sends messages from your server over HTTP, without a WebSocket.
 
 ## Install
 
@@ -19,7 +19,7 @@ Mints Celeris credentials on a trusted server. Your server authenticates a user,
 implementation("com.useceleris:celeris-server:1.0.0")
 ```
 
-Java 17 or newer, module `com.useceleris.server`. It signs with the JDK alone and brings in the client, `com.useceleris:celeris-client`, for the credential types and errors; `requires com.useceleris.server;` reads the client too.
+Java 17 or newer, module `com.useceleris.server`. It signs and sends with the JDK alone (`javax.crypto` and `java.net.http`) and brings in the client, `com.useceleris:celeris-client`, for the credential types and errors; `requires com.useceleris.server;` reads the client too.
 
 ## Sign credentials
 
@@ -79,6 +79,50 @@ Every browser or mobile application needs one. Authenticate the user with your o
 
 [examples/CredentialEndpoint.java](examples/com/useceleris/examples/CredentialEndpoint.java) is a whole endpoint on the JDK's `HttpServer`: it authenticates a bearer token, reads at most 4096 bytes of request, authorizes the requested channel, clamps the requested lookback to thirty seconds, and bounds request time and threads. Replace its authentication and replay policy with yours.
 
+## Publish over HTTP
+
+A backend that only sends messages does not need a WebSocket. `httpPublish` sends one message to one segment in one HTTP request:
+
+```java
+Publisher publisher =
+    Publisher.create(
+        PublisherOptions.builder()
+            .appId(System.getenv("CELERIS_APP_ID"))
+            .clientId(System.getenv("CELERIS_CLIENT_ID"))
+            .signingSecret(System.getenv("CELERIS_SIGNING_SECRET"))
+            .build());
+
+HttpPublishRequest request =
+    HttpPublishRequest.builder()
+        .channel("room-42")
+        .segment("chat")
+        .payload("{\"text\":\"build passed\"}")
+        .messageId("build-1842")
+        .build();
+
+try {
+  HttpPublishResult result = publisher.httpPublish(request).get();
+  // result.messageId() is the id that subscribers receive.
+} catch (ExecutionException failure) {
+  if (failure.getCause() instanceof HttpPublishException refusal
+      && refusal.retryAfterSeconds().isPresent()) {
+    // Wait refusal.retryAfterSeconds() seconds, then send the same request again.
+  }
+
+  throw failure;
+}
+```
+
+- **`PublisherOptions`** takes the options of a signer (`clientId`, `signingSecret`, optional `clock`), a required `appId` and an optional `baseUrl`. `appId` is the public id of your app: ASCII letters, digits or underscores. All the API keys of an app have the same app id. The request goes to `{baseUrl}/channel/{appId}.{channel}/segments/{segment}/server-messages`, and the signature does not include the app id. `baseUrl` defaults to `https://realtime.useceleris.com`; set it only for a local or self-hosted stack. It must be an absolute `http` or `https` URL without a username, a password, a query string or a fragment.
+- **`payload`** is a `byte[]` or a `String`, which is sent as UTF-8. It must not be empty. The body is sent raw, and subscribers receive exactly these bytes.
+- **Each call signs its own request.** The publisher sends `X-Celeris-Client-Id`, `X-Celeris-Timestamp` (epoch milliseconds from the clock), `X-Celeris-Body-Sha256` (the hex SHA-256 of the body) and `X-Celeris-Signature`: the hex HMAC-SHA256 of the timestamp, the channel, the segment, the message id, the reference and the body hash, joined with line feeds. The server refuses a timestamp that is more than 5 seconds in the future or more than 60 seconds old. Thus you can send the same `HttpPublishRequest` again, and it gets a new signature.
+- **`reference`** is optional: 1 to 128 visible ASCII characters. Subscribers see it as the token reference of the sender. Without it, the server makes one.
+- **`messageId`** is optional: 1 to 128 visible ASCII characters. A repeat with the same id gets the same answer and is not delivered again, when the same Celeris node takes both requests within 120 seconds. Without it, the server makes an id.
+- **The result** is the server's answer: `messageId`, the id that subscribers receive, and `timestamp`, an RFC 3339 time.
+- **A refusal** fails the future with `HttpPublishException`: `status()`, the server's text in `serverMessage()`, and `retryAfterSeconds()` when the server sends a wait time (for example on `429`). A request that does not complete fails the future with the error of the JDK's `HttpClient`, for example a `ConnectException`. There are no retries. The publisher does not follow a redirect: a `3xx` answer is a refusal. Cancel the future to cancel the request.
+
+`PublisherOptions.Builder.build()` and `HttpPublishRequest.Builder.build()` refuse invalid values, so an invalid request never reaches the network. A `Publisher` is safe for concurrent use and has its own `HttpClient`, so create one and share it.
+
 ## A backend that consumes realtime
 
 A trusted server that connects itself skips the endpoint: `credentialProvider` turns the signer into the client's `CredentialProvider`.
@@ -105,7 +149,7 @@ Every attempt calls your claims function afresh, on the thread that asks for cre
 
 ## Errors
 
-Invalid options or claims throw `CelerisException` with `ErrorCode.CONFIGURATION`, naming every field and rule that failed but never the value:
+Invalid options, claims or HTTP publish requests throw `CelerisException` with `ErrorCode.CONFIGURATION`, naming every field and rule that failed but never the value:
 
 ```java
 try {
@@ -120,7 +164,7 @@ try {
 }
 ```
 
-`sign` fails the same way when the clock reads a time outside the range the server accepts.
+`sign` and `httpPublish` fail the same way when the clock reads a time outside the range the server accepts. A refused HTTP publish is `HttpPublishException`. Its message is always "The server refused the HTTP publish." and holds no secret, signature, body hash or body.
 
 ## More documentation
 
