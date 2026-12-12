@@ -15,8 +15,8 @@ concurrency:
 jobs:
   # The whole check on every supported Java; 21 and 25 add Error Prone, NullAway
   # and the formatting check. No service stack: the live suites run against a
-  # private stack. The client resolves from Maven Central at the exact version
-  # pom.xml names, so it must be published before this build can pass.
+  # private stack. pom.xml names a client snapshot, so the client checkout is
+  # installed in the local Maven repository before the verify.
   verify:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -26,10 +26,34 @@ jobs:
         java: ["17", "21", "25"]
     steps:
       - uses: actions/checkout@v7
+        with:
+          path: sdk-java-server
+      # The client checkout uses the branch of the same name when the client
+      # repository has it, else the client's default branch.
+      - name: Pick the client branch
+        id: client-ref
+        env:
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: |
+          status=0
+          git ls-remote --exit-code --heads https://github.com/useceleris/sdk-java-client "refs/heads/$BRANCH" > /dev/null || status=$?
+          if [ "$status" -eq 0 ]; then
+            echo "ref=$BRANCH" >> "$GITHUB_OUTPUT"
+          elif [ "$status" -ne 2 ]; then
+            exit "$status"
+          fi
+      - uses: actions/checkout@v7
+        with:
+          repository: useceleris/sdk-java-client
+          ref: ${{ steps.client-ref.outputs.ref }}
+          path: sdk-java-client
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: ${{ matrix.java }}
           cache: maven
       - run: java -version
+      - run: ./mvnw -B -ntp install -DskipTests
+        working-directory: sdk-java-client
       - run: ./mvnw -B -ntp verify
+        working-directory: sdk-java-server
