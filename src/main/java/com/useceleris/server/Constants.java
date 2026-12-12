@@ -38,4 +38,8 @@ final class Constants {
 
   // The deepest JSON answer that is read; the server's answers have one level.
   static final int MAXIMUM_JSON_DEPTH = 64;
+
+  // The largest difference in seconds between the clock and the t of a webhook signature that
+  // WebhookVerifier.verify accepts by default.
+  static final long DEFAULT_WEBHOOK_TOLERANCE_SECONDS = 300;
 } // end class Constants

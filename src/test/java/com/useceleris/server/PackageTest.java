@@ -41,8 +41,14 @@ class PackageTest {
           "class Signer",
           "class SignerOptions",
           "class SignerOptions.Builder",
+          "class WebhookVerificationException",
+          "class WebhookVerificationException.Reason",
+          "class WebhookVerifier",
           "constructor HttpPublishResult(String, String)",
           "constructor SegmentClaim(String, boolean, boolean)",
+          "field WebhookVerificationException.Reason.MALFORMED_HEADER",
+          "field WebhookVerificationException.Reason.SIGNATURE_MISMATCH",
+          "field WebhookVerificationException.Reason.TIMESTAMP_OUTSIDE_TOLERANCE",
           "interface ClaimsFunction",
           "method Claims.Builder.allowEcho(boolean): Claims.Builder",
           "method Claims.Builder.build(): Claims",
@@ -89,6 +95,7 @@ class PackageTest {
           "method SignerOptions.Builder.signingSecret(String): SignerOptions.Builder",
           "method SignerOptions.Builder.toString(): String",
           "method SignerOptions.toString(): String",
+          "method WebhookVerificationException.reason(): WebhookVerificationException.Reason",
           "record HttpPublishResult",
           "record SegmentClaim",
           "static method ChannelScope.all(): ChannelScope",
@@ -103,7 +110,11 @@ class PackageTest {
           "static method SegmentPermissions.all(boolean, boolean): SegmentPermissions",
           "static method SegmentPermissions.restricted(SegmentClaim...): SegmentPermissions",
           "static method Signer.create(SignerOptions): Signer",
-          "static method SignerOptions.builder(): SignerOptions.Builder");
+          "static method SignerOptions.builder(): SignerOptions.Builder",
+          "static method WebhookVerificationException.Reason.valueOf(String): WebhookVerificationException.Reason",
+          "static method WebhookVerificationException.Reason.values(): WebhookVerificationException.Reason[]",
+          "static method WebhookVerifier.verify(String, byte[], String): void",
+          "static method WebhookVerifier.verify(String, byte[], String, long, Clock): void");
 
   private static final List<String> PRINTING_OR_LOGGING =
       List.of(

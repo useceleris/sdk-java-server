@@ -123,6 +123,48 @@ try {
 
 `PublisherOptions.Builder.build()` and `HttpPublishRequest.Builder.build()` refuse invalid values, so an invalid request never reaches the network. A `Publisher` is safe for concurrent use and has its own `HttpClient`, so create one and share it.
 
+## Verify webhooks
+
+Each webhook delivery has a `Celeris-Signature` header: `t={unix seconds},v1={hex HMAC-SHA256}`. The HMAC covers `"{t}.{body}"` with the `whsec_` secret of the endpoint. Verify the raw body bytes before you parse them:
+
+```java
+import com.sun.net.httpserver.HttpExchange;
+import com.useceleris.server.WebhookVerificationException;
+import com.useceleris.server.WebhookVerifier;
+import java.io.IOException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+class WebhookHandler {
+  private final String secret = System.getenv("CELERIS_WEBHOOK_SECRET");
+  private final JsonMapper mapper = JsonMapper.builder().build();
+
+  void handle(HttpExchange exchange) throws IOException {
+    byte[] body = exchange.getRequestBody().readAllBytes();
+    String signatureHeader = exchange.getRequestHeaders().getFirst("Celeris-Signature");
+
+    try {
+      WebhookVerifier.verify(signatureHeader == null ? "" : signatureHeader, body, secret);
+    } catch (WebhookVerificationException refused) {
+      // refused.reason() is MALFORMED_HEADER, SIGNATURE_MISMATCH or TIMESTAMP_OUTSIDE_TOLERANCE.
+      exchange.sendResponseHeaders(400, -1);
+      exchange.close();
+
+      return;
+    }
+
+    for (JsonNode event : mapper.readTree(body).get("events")) {
+      // Handle the event.
+    }
+
+    exchange.sendResponseHeaders(204, -1);
+    exchange.close();
+  }
+}
+```
+
+`verify` refuses a `t` that is more than 300 seconds from the system clock. The overload `verify(signatureHeader, body, secret, toleranceSeconds, clock)` sets a different tolerance and clock. The function makes no network call.
+
 ## A backend that consumes realtime
 
 A trusted server that connects itself skips the endpoint: `credentialProvider` turns the signer into the client's `CredentialProvider`.
@@ -165,7 +207,7 @@ try {
 }
 ```
 
-`sign` and `httpPublish` fail the same way when the clock reads a time outside the range the server accepts. A refused HTTP publish is `HttpPublishException`. Its message is always "The server refused the HTTP publish." and holds no secret, signature, body hash or body.
+`sign` and `httpPublish` fail the same way when the clock reads a time outside the range the server accepts. A refused HTTP publish is `HttpPublishException`. Its message is always "The server refused the HTTP publish." and holds no secret, signature, body hash or body. A refused webhook delivery is `WebhookVerificationException`. Its message is fixed for each reason and holds no secret, header, signature or body.
 
 ## Development
 
@@ -177,7 +219,7 @@ git clone https://github.com/useceleris/sdk-java-client ../sdk-java-client
 ./mvnw verify
 ```
 
-`./mvnw verify -Plive` runs the live suites. They read `CELERIS_WS_URL`, `CELERIS_APP_ID`, `CELERIS_CLIENT_ID` and `CELERIS_SIGNING_SECRET` from `.env` or the environment.
+`./mvnw verify -Plive` runs the live suites. They read `CELERIS_WS_URL`, `CELERIS_APP_ID`, `CELERIS_CLIENT_ID`, `CELERIS_SIGNING_SECRET`, `CELERIS_WEBHOOK_SECRET` and `CELERIS_WEBHOOK_PORT` from `.env` or the environment. The app needs a webhook endpoint with the URL `http://host.docker.internal:{port}/celeris-webhooks` and the `message` event. The webhook secret and port belong to that endpoint.
 
 ## More documentation
 
