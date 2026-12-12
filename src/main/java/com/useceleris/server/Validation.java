@@ -4,6 +4,8 @@ import com.useceleris.client.CelerisException;
 import com.useceleris.client.ErrorCode;
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.nio.charset.StandardCharsets;
+import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -69,7 +71,7 @@ final class Validation {
       failures.add(failure("channel", channelRule));
     }
 
-    String segmentRule = segment == null ? REQUIRED : identifierRule(segment);
+    String segmentRule = segment == null ? REQUIRED : publishSegmentRule(segment);
 
     if (segmentRule != null) {
       failures.add(failure("segment", segmentRule));
@@ -96,9 +98,42 @@ final class Validation {
     throwIfFailed("HTTP publish request", failures);
   } // end method validateHttpPublishRequest
 
+  static void validateWebhookVerification(
+      @Nullable String signatureHeader,
+      byte @Nullable [] body,
+      @Nullable String secret,
+      long toleranceSeconds,
+      @Nullable Clock clock) {
+    List<String> failures = new ArrayList<>();
+
+    if (signatureHeader == null) {
+      failures.add(failure("signatureHeader", REQUIRED));
+    }
+
+    if (body == null) {
+      failures.add(failure("body", REQUIRED));
+    }
+
+    if (secret == null) {
+      failures.add(failure("secret", REQUIRED));
+    } else if (secret.isEmpty()) {
+      failures.add(failure("secret", EMPTY));
+    }
+
+    if (toleranceSeconds < 0) {
+      failures.add(failure("toleranceSeconds", "Must be 0 or more"));
+    }
+
+    if (clock == null) {
+      failures.add(failure("clock", REQUIRED));
+    }
+
+    throwIfFailed("webhook verification", failures);
+  } // end method validateWebhookVerification
+
   private static void addSignerOptionFailures(
       List<String> failures, @Nullable String clientId, @Nullable String signingSecret) {
-    String clientIdRule = clientId == null ? REQUIRED : colonFreeIdentifierRule(clientId);
+    String clientIdRule = clientId == null ? REQUIRED : clientIdRule(clientId);
     String signingSecretRule = signingSecret == null ? REQUIRED : textRule(signingSecret);
 
     if (clientIdRule != null) {
@@ -247,6 +282,23 @@ final class Validation {
     return null;
   } // end method identifierRule
 
+  /** Returns the rule an HTTP publish segment breaks, or null when it is valid. */
+  private static @Nullable String publishSegmentRule(String segment) {
+    String rule = identifierRule(segment);
+
+    if (rule != null) {
+      return rule;
+    }
+
+    for (int index = 0; index < segment.length(); index++) {
+      if (Character.isISOControl(segment.charAt(index))) {
+        return "Must not contain control characters";
+      }
+    }
+
+    return null;
+  } // end method publishSegmentRule
+
   /**
    * Returns the rule a client id or token reference breaks, or null when it is valid. The colon
    * separates the client id from the digest in the signature.
@@ -266,6 +318,21 @@ final class Validation {
 
     return null;
   } // end method colonFreeIdentifierRule
+
+  /** Returns the rule a client id breaks, or null when it is valid. */
+  private static @Nullable String clientIdRule(String clientId) {
+    String rule = colonFreeIdentifierRule(clientId);
+
+    if (rule != null) {
+      return rule;
+    }
+
+    if (clientId.getBytes(StandardCharsets.UTF_8).length > Constants.MAXIMUM_CLIENT_ID_BYTES) {
+      return "Must be at most 128 UTF-8 bytes";
+    }
+
+    return null;
+  } // end method clientIdRule
 
   /** Returns the rule a channel reference breaks, or null when it is valid. */
   private static @Nullable String channelReferenceRule(String reference) {

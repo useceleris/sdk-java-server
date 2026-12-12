@@ -36,6 +36,8 @@ class PublisherValidationTest {
     cases.put(
         publisherOptions().clientId("client:" + MARKER),
         "clientId: Must not contain a colon, CR or LF.");
+    cases.put(
+        publisherOptions().clientId("c".repeat(129)), "clientId: Must be at most 128 UTF-8 bytes.");
     cases.put(publisherOptions().signingSecret(""), "signingSecret: Must not be empty.");
     cases.put(
         publisherOptions().baseUrl("wss://realtime.example.com/" + MARKER),
@@ -80,6 +82,8 @@ class PublisherValidationTest {
         publishRequest().channel("c".repeat(129)), "channel: Must be at most 128 characters.");
     cases.put(publishRequest().segment(""), "segment: Must not be empty.");
     cases.put(publishRequest().segment("chat\nroom"), "segment: Must not contain CR or LF.");
+    cases.put(
+        publishRequest().segment("chat\troom"), "segment: Must not contain control characters.");
     cases.put(publishRequest().payload((byte[]) null), "payload: Required.");
     cases.put(publishRequest().payload(""), "payload: Must not be empty.");
     cases.put(publishRequest().payload(new byte[0]), "payload: Must not be empty.");

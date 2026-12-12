@@ -17,6 +17,9 @@ final class Constants {
   // The longest channel reference the server accepts.
   static final int MAXIMUM_CHANNEL_REFERENCE_LENGTH = 128;
 
+  // Matches MAX_CLIENT_ID_LENGTH in celeris-realtime.
+  static final int MAXIMUM_CLIENT_ID_BYTES = 128;
+
   // The signature is the hex HMAC-SHA256 of the encoded payload, keyed with the signing secret.
   static final String SIGNATURE_ALGORITHM = "HmacSHA256";
 
