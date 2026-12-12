@@ -37,7 +37,13 @@ final class LiveStack {
   static final Map<String, String> ENVIRONMENT = loadEnvironment();
 
   private static final List<String> REQUIRED =
-      List.of("CELERIS_WS_URL", "CELERIS_APP_ID", "CELERIS_CLIENT_ID", "CELERIS_SIGNING_SECRET");
+      List.of(
+          "CELERIS_WS_URL",
+          "CELERIS_APP_ID",
+          "CELERIS_CLIENT_ID",
+          "CELERIS_SIGNING_SECRET",
+          "CELERIS_WEBHOOK_SECRET",
+          "CELERIS_WEBHOOK_PORT");
 
   private static final Duration CONNECT_DEADLINE = Duration.ofSeconds(30);
 
@@ -79,9 +85,9 @@ final class LiveStack {
       if (ENVIRONMENT.getOrDefault(name, "").isEmpty()) {
         fail(
             name
-                + " not set. Put CELERIS_WS_URL, CELERIS_APP_ID, CELERIS_CLIENT_ID and"
-                + " CELERIS_SIGNING_SECRET in the repository's .env (gitignored) or the"
-                + " environment.");
+                + " not set. Put CELERIS_WS_URL, CELERIS_APP_ID, CELERIS_CLIENT_ID,"
+                + " CELERIS_SIGNING_SECRET, CELERIS_WEBHOOK_SECRET and CELERIS_WEBHOOK_PORT in"
+                + " the repository's .env (gitignored) or the environment.");
       }
     }
 
