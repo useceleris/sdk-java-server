@@ -211,13 +211,15 @@ try {
 
 ## Development
 
-Until the client release, this package builds against the snapshot of [sdk-java-client](https://github.com/useceleris/sdk-java-client) that `pom.xml` names (`celeris-client.version`). Maven reads it from your local repository, so install the client first:
+This package builds against the client version on Maven Central that `pom.xml` names (`celeris-client.version`). To work against a client change that is not released, set that property to the client's snapshot version and install the client in your local Maven repository first:
 
 ```sh
 git clone https://github.com/useceleris/sdk-java-client ../sdk-java-client
 (cd ../sdk-java-client && ./mvnw install -DskipTests)
 ./mvnw verify
 ```
+
+Do not commit a snapshot client version.
 
 `./mvnw verify -Plive` runs the live suites. They read `CELERIS_WS_URL`, `CELERIS_APP_ID`, `CELERIS_CLIENT_ID`, `CELERIS_SIGNING_SECRET`, `CELERIS_WEBHOOK_SECRET` and `CELERIS_WEBHOOK_PORT` from `.env` or the environment. The app needs a webhook endpoint with the URL `http://host.docker.internal:{port}/celeris-webhooks` and the `message` event. The webhook secret and port belong to that endpoint.
 
