@@ -15,8 +15,31 @@ final class Constants {
   static final Duration MAXIMUM_REPLAY_LOOKBACK = Duration.ofMillis(4_294_967_295L);
 
   // The longest channel reference the server accepts.
-  static final int MAXIMUM_CHANNEL_REFERENCE_LENGTH = 255;
+  static final int MAXIMUM_CHANNEL_REFERENCE_LENGTH = 128;
 
-  // The signature is the hex HMAC-SHA512 of the encoded payload, keyed with the signing secret.
-  static final String SIGNATURE_ALGORITHM = "HmacSHA512";
+  // Matches MAX_CLIENT_ID_LENGTH in celeris-realtime.
+  static final int MAXIMUM_CLIENT_ID_BYTES = 128;
+
+  // The signature is the hex HMAC-SHA256 of the encoded payload, keyed with the signing secret.
+  static final String SIGNATURE_ALGORITHM = "HmacSHA256";
+
+  // An HTTP publish sends the hex SHA-256 of its body in X-Celeris-Body-Sha256.
+  static final String BODY_HASH_ALGORITHM = "SHA-256";
+
+  static final String DEFAULT_BASE_URL = "https://realtime.useceleris.com";
+
+  // The server accepts an X-Celeris-Message-Id and an X-Celeris-Reference of 1 to 128 visible
+  // ASCII characters.
+  static final int MAXIMUM_PUBLISH_HEADER_LENGTH = 128;
+
+  // The largest integer that a JavaScript number holds exactly: the reference reads the wait time
+  // of a refusal only within this range.
+  static final long MAXIMUM_SAFE_INTEGER = 9_007_199_254_740_991L;
+
+  // The deepest JSON answer that is read; the server's answers have one level.
+  static final int MAXIMUM_JSON_DEPTH = 64;
+
+  // The largest difference in seconds between the clock and the t of a webhook signature that
+  // WebhookVerifier.verify accepts by default.
+  static final long DEFAULT_WEBHOOK_TOLERANCE_SECONDS = 300;
 } // end class Constants

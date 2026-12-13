@@ -37,7 +37,13 @@ final class LiveStack {
   static final Map<String, String> ENVIRONMENT = loadEnvironment();
 
   private static final List<String> REQUIRED =
-      List.of("CELERIS_WS_URL", "CELERIS_CLIENT_ID", "CELERIS_SIGNING_SECRET");
+      List.of(
+          "CELERIS_WS_URL",
+          "CELERIS_APP_ID",
+          "CELERIS_CLIENT_ID",
+          "CELERIS_SIGNING_SECRET",
+          "CELERIS_WEBHOOK_SECRET",
+          "CELERIS_WEBHOOK_PORT");
 
   private static final Duration CONNECT_DEADLINE = Duration.ofSeconds(30);
 
@@ -79,7 +85,8 @@ final class LiveStack {
       if (ENVIRONMENT.getOrDefault(name, "").isEmpty()) {
         fail(
             name
-                + " not set. Put CELERIS_WS_URL, CELERIS_CLIENT_ID and CELERIS_SIGNING_SECRET in"
+                + " not set. Put CELERIS_WS_URL, CELERIS_APP_ID, CELERIS_CLIENT_ID,"
+                + " CELERIS_SIGNING_SECRET, CELERIS_WEBHOOK_SECRET and CELERIS_WEBHOOK_PORT in"
                 + " the repository's .env (gitignored) or the environment.");
       }
     }
@@ -106,6 +113,23 @@ final class LiveStack {
   static String websocketUrl() {
     return ENVIRONMENT.get("CELERIS_WS_URL");
   } // end method websocketUrl
+
+  /** The base URL of HTTP publish: the WebSocket URL with http or https. */
+  static String httpBaseUrl() {
+    String websocketUrl = websocketUrl();
+    String scheme = URI.create(websocketUrl).getScheme();
+
+    return ("wss".equals(scheme) ? "https" : "http") + websocketUrl.substring(scheme.length());
+  } // end method httpBaseUrl
+
+  /** A publisher with the qualification credentials, which a test may change before building. */
+  static PublisherOptions.Builder publisherOptions() {
+    return PublisherOptions.builder()
+        .appId(ENVIRONMENT.get("CELERIS_APP_ID"))
+        .clientId(ENVIRONMENT.get("CELERIS_CLIENT_ID"))
+        .signingSecret(ENVIRONMENT.get("CELERIS_SIGNING_SECRET"))
+        .baseUrl(httpBaseUrl());
+  } // end method publisherOptions
 
   /** The qualification credentials, which a test may change before building. */
   static SignerOptions.Builder signerOptions() {
@@ -136,7 +160,7 @@ final class LiveStack {
 
   static CelerisClient client(CredentialProvider credentialProvider) {
     return CelerisClient.create(
-        ClientOptions.builder(credentialProvider)
+        ClientOptions.builder(ENVIRONMENT.get("CELERIS_APP_ID"), credentialProvider)
             .baseUrl(websocketUrl())
             .allowInsecureLoopback(true)
             .build());

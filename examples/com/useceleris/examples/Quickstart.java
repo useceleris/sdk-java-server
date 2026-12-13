@@ -19,8 +19,8 @@ import java.util.concurrent.CompletionStage;
  * A trusted backend worker that signs its own credentials and consumes realtime through the client:
  * the pattern for a backend process, not a browser. The signing secret never leaves this process.
  *
- * <p>Run it with CELERIS_WS_URL, CELERIS_CLIENT_ID and CELERIS_SIGNING_SECRET set. It runs until
- * interrupted.
+ * <p>Run it with CELERIS_WS_URL, CELERIS_APP_ID, CELERIS_CLIENT_ID and CELERIS_SIGNING_SECRET set.
+ * It runs until interrupted.
  */
 public final class Quickstart {
   private Quickstart() {}
@@ -54,7 +54,9 @@ public final class Quickstart {
                 .build());
     CelerisClient client =
         CelerisClient.create(
-            ClientOptions.builder(signer.credentialProvider(Quickstart::claimsFor))
+            ClientOptions.builder(
+                    System.getenv("CELERIS_APP_ID"),
+                    signer.credentialProvider(Quickstart::claimsFor))
                 .baseUrl(System.getenv("CELERIS_WS_URL"))
                 // A local ws:// stack; production uses the built-in wss:// endpoint.
                 .allowInsecureLoopback(true)

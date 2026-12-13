@@ -29,9 +29,9 @@ import javax.crypto.spec.SecretKeySpec;
  * }</pre>
  */
 public final class Signer {
-  private final String clientId;
+  final String clientId;
   private final Clock clock;
-  private final UnaryOperator<byte[]> digest;
+  final UnaryOperator<byte[]> digest;
 
   private Signer(String clientId, Clock clock, UnaryOperator<byte[]> digest) {
     this.clientId = clientId;
@@ -65,22 +65,7 @@ public final class Signer {
    */
   public Credentials sign(Claims claims) {
     Objects.requireNonNull(claims, "claims");
-    Instant now = clock.instant();
-
-    // Seconds first: converting a time far outside the range to milliseconds would overflow.
-    long seconds = now.getEpochSecond();
-
-    if (seconds < 0 || seconds > Constants.MAXIMUM_TIMESTAMP / 1000) {
-      throw invalidTimestamp();
-    }
-
-    // Whole milliseconds: a clock reading finer than that is truncated.
-    long timestamp = now.toEpochMilli();
-
-    if (timestamp < 1) {
-      throw invalidTimestamp();
-    }
-
+    long timestamp = timestamp();
     Base64.Encoder base64 = Base64.getEncoder();
     String payload =
         base64.encodeToString(
@@ -152,6 +137,27 @@ public final class Signer {
     };
   } // end method credentialProvider
 
+  /** Reads the clock in whole milliseconds, the unit of the timestamp the server checks. */
+  long timestamp() {
+    Instant now = clock.instant();
+
+    // Seconds first: converting a time far outside the range to milliseconds would overflow.
+    long seconds = now.getEpochSecond();
+
+    if (seconds < 0 || seconds > Constants.MAXIMUM_TIMESTAMP / 1000) {
+      throw invalidTimestamp();
+    }
+
+    // Whole milliseconds: a clock reading finer than that is truncated.
+    long timestamp = now.toEpochMilli();
+
+    if (timestamp < 1) {
+      throw invalidTimestamp();
+    }
+
+    return timestamp;
+  } // end method timestamp
+
   private static byte[] digest(SecretKeySpec key, byte[] message) {
     try {
       Mac mac = Mac.getInstance(Constants.SIGNATURE_ALGORITHM);
@@ -161,7 +167,7 @@ public final class Signer {
     } catch (GeneralSecurityException unavailable) {
       throw new CelerisException(
           ErrorCode.CONFIGURATION,
-          "Signing requires HmacSHA512, which this runtime does not provide.");
+          "Signing requires HmacSHA256, which this runtime does not provide.");
     }
   } // end method digest
 

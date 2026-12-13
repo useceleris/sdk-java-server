@@ -2,6 +2,10 @@ package com.useceleris.server;
 
 import com.useceleris.client.CelerisException;
 import com.useceleris.client.ErrorCode;
+import java.net.URI;
+import java.net.URISyntaxException;
+import java.nio.charset.StandardCharsets;
+import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -21,9 +25,115 @@ final class Validation {
 
   private static final String UNPAIRED_SURROGATE = "Must not contain unpaired UTF-16 surrogates";
 
+  private static final String ABSOLUTE_HTTP_URL = "Must be an absolute http or https URL";
+
   static void validateSignerOptions(@Nullable String clientId, @Nullable String signingSecret) {
     List<String> failures = new ArrayList<>();
-    String clientIdRule = clientId == null ? REQUIRED : colonFreeIdentifierRule(clientId);
+    addSignerOptionFailures(failures, clientId, signingSecret);
+    throwIfFailed("signer options", failures);
+  } // end method validateSignerOptions
+
+  static void validatePublisherOptions(
+      @Nullable String clientId,
+      @Nullable String signingSecret,
+      @Nullable String appId,
+      String baseUrl) {
+    List<String> failures = new ArrayList<>();
+    addSignerOptionFailures(failures, clientId, signingSecret);
+
+    if (appId == null) {
+      failures.add(failure("appId", REQUIRED));
+    } else if (appId.isEmpty()) {
+      failures.add(failure("appId", EMPTY));
+    } else if (!appId.matches("[a-zA-Z0-9_]+")) {
+      failures.add(failure("appId", "Must contain only ASCII letters, digits or underscores (_)"));
+    }
+
+    String baseUrlRule = baseUrlRule(baseUrl);
+
+    if (baseUrlRule != null) {
+      failures.add(failure("baseUrl", baseUrlRule));
+    }
+
+    throwIfFailed("publisher options", failures);
+  } // end method validatePublisherOptions
+
+  static void validateHttpPublishRequest(
+      @Nullable String channel,
+      @Nullable String segment,
+      byte @Nullable [] payload,
+      @Nullable String messageId,
+      @Nullable String reference) {
+    List<String> failures = new ArrayList<>();
+    String channelRule = channel == null ? REQUIRED : channelReferenceRule(channel);
+
+    if (channelRule != null) {
+      failures.add(failure("channel", channelRule));
+    }
+
+    String segmentRule = segment == null ? REQUIRED : publishSegmentRule(segment);
+
+    if (segmentRule != null) {
+      failures.add(failure("segment", segmentRule));
+    }
+
+    if (payload == null) {
+      failures.add(failure("payload", REQUIRED));
+    } else if (payload.length == 0) {
+      failures.add(failure("payload", EMPTY));
+    }
+
+    String messageIdRule = messageId == null ? null : publishHeaderRule(messageId);
+
+    if (messageIdRule != null) {
+      failures.add(failure("messageId", messageIdRule));
+    }
+
+    String referenceRule = reference == null ? null : publishHeaderRule(reference);
+
+    if (referenceRule != null) {
+      failures.add(failure("reference", referenceRule));
+    }
+
+    throwIfFailed("HTTP publish request", failures);
+  } // end method validateHttpPublishRequest
+
+  static void validateWebhookVerification(
+      @Nullable String signatureHeader,
+      byte @Nullable [] body,
+      @Nullable String secret,
+      long toleranceSeconds,
+      @Nullable Clock clock) {
+    List<String> failures = new ArrayList<>();
+
+    if (signatureHeader == null) {
+      failures.add(failure("signatureHeader", REQUIRED));
+    }
+
+    if (body == null) {
+      failures.add(failure("body", REQUIRED));
+    }
+
+    if (secret == null) {
+      failures.add(failure("secret", REQUIRED));
+    } else if (secret.isEmpty()) {
+      failures.add(failure("secret", EMPTY));
+    }
+
+    if (toleranceSeconds < 0) {
+      failures.add(failure("toleranceSeconds", "Must be 0 or more"));
+    }
+
+    if (clock == null) {
+      failures.add(failure("clock", REQUIRED));
+    }
+
+    throwIfFailed("webhook verification", failures);
+  } // end method validateWebhookVerification
+
+  private static void addSignerOptionFailures(
+      List<String> failures, @Nullable String clientId, @Nullable String signingSecret) {
+    String clientIdRule = clientId == null ? REQUIRED : clientIdRule(clientId);
     String signingSecretRule = signingSecret == null ? REQUIRED : textRule(signingSecret);
 
     if (clientIdRule != null) {
@@ -33,9 +143,7 @@ final class Validation {
     if (signingSecretRule != null) {
       failures.add(failure("signingSecret", signingSecretRule));
     }
-
-    throwIfFailed("signer options", failures);
-  } // end method validateSignerOptions
+  } // end method addSignerOptionFailures
 
   static void validateClaims(
       @Nullable ChannelScope channels,
@@ -174,6 +282,23 @@ final class Validation {
     return null;
   } // end method identifierRule
 
+  /** Returns the rule an HTTP publish segment breaks, or null when it is valid. */
+  private static @Nullable String publishSegmentRule(String segment) {
+    String rule = identifierRule(segment);
+
+    if (rule != null) {
+      return rule;
+    }
+
+    for (int index = 0; index < segment.length(); index++) {
+      if (Character.isISOControl(segment.charAt(index))) {
+        return "Must not contain control characters";
+      }
+    }
+
+    return null;
+  } // end method publishSegmentRule
+
   /**
    * Returns the rule a client id or token reference breaks, or null when it is valid. The colon
    * separates the client id from the digest in the signature.
@@ -194,6 +319,21 @@ final class Validation {
     return null;
   } // end method colonFreeIdentifierRule
 
+  /** Returns the rule a client id breaks, or null when it is valid. */
+  private static @Nullable String clientIdRule(String clientId) {
+    String rule = colonFreeIdentifierRule(clientId);
+
+    if (rule != null) {
+      return rule;
+    }
+
+    if (clientId.getBytes(StandardCharsets.UTF_8).length > Constants.MAXIMUM_CLIENT_ID_BYTES) {
+      return "Must be at most 128 UTF-8 bytes";
+    }
+
+    return null;
+  } // end method clientIdRule
+
   /** Returns the rule a channel reference breaks, or null when it is valid. */
   private static @Nullable String channelReferenceRule(String reference) {
     if (reference.isEmpty()) {
@@ -201,7 +341,7 @@ final class Validation {
     }
 
     if (reference.length() > Constants.MAXIMUM_CHANNEL_REFERENCE_LENGTH) {
-      return "Must be at most 255 characters";
+      return "Must be at most 128 characters";
     }
 
     for (int index = 0; index < reference.length(); index++) {
@@ -217,6 +357,55 @@ final class Validation {
 
     return null;
   } // end method channelReferenceRule
+
+  /**
+   * Returns the rule a base URL breaks, or null when it is valid. The request path is appended to
+   * it, so a query string or a fragment would end up in the middle of the request URL.
+   */
+  private static @Nullable String baseUrlRule(String baseUrl) {
+    URI url;
+
+    try {
+      url = new URI(baseUrl);
+    } catch (URISyntaxException notUrl) {
+      return ABSOLUTE_HTTP_URL;
+    }
+
+    String scheme = url.getScheme();
+
+    if (scheme == null
+        || !(scheme.equalsIgnoreCase("http") || scheme.equalsIgnoreCase("https"))
+        || url.getHost() == null) {
+      return ABSOLUTE_HTTP_URL;
+    }
+
+    if (url.getRawUserInfo() != null || baseUrl.indexOf('?') >= 0 || baseUrl.indexOf('#') >= 0) {
+      return "Must not contain a username, a password, a query string or a fragment";
+    }
+
+    return null;
+  } // end method baseUrlRule
+
+  /** Returns the rule a message id or a reference of an HTTP publish breaks, or null. */
+  private static @Nullable String publishHeaderRule(String value) {
+    if (value.isEmpty()) {
+      return EMPTY;
+    }
+
+    if (value.length() > Constants.MAXIMUM_PUBLISH_HEADER_LENGTH) {
+      return "Must be at most 128 characters";
+    }
+
+    for (int index = 0; index < value.length(); index++) {
+      char character = value.charAt(index);
+
+      if (character < '!' || character > '~') {
+        return "Must contain only visible ASCII characters";
+      }
+    }
+
+    return null;
+  } // end method publishHeaderRule
 
   /** Reports whether text holds a high surrogate not followed by a low one, or a lone low one. */
   private static boolean hasUnpairedSurrogate(String text) {

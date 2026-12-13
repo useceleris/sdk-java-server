@@ -33,9 +33,8 @@ class SignerTest {
           "eyJ0aW1lc3RhbXAiOjEyMzQ1Njc4OSwiY2hhbm5lbF9yZWZlcmVuY2VzIjpbInJvb20tMSJdLCJ0b2tlbl9wZXJt"
               + "aXNzaW9uIjpbeyJzZWdtZW50X2lkIjoibWVzc2FnZXMiLCJyZWFkIjp0cnVlLCJ3cml0ZSI6ZmFsc2V9XSwi"
               + "cmVwbGF5IjpmYWxzZSwiYWxsb3dfZWNobyI6ZmFsc2V9",
-          "c3ludGhldGljLWNsaWVudDphMjU4ZDM5ZGZiNjgyODlkMzE2NjdlMDVjMGRhNzZmMzAyOTFmMmEwMzBmZmFl"
-              + "ZDE0NjU1ZjcyZjNjMDhhNDQ5MWNkZjhiYjQ2Yjk3ZmZiNzY1ZjMyOWM0MWJjZDVlM2ZkMzM2YjY0YTY2NTIz"
-              + "MjdkNTdmZDY1ZDg1YjkwMjhjZQ==");
+          "c3ludGhldGljLWNsaWVudDplYTYzMTVlOTViNTExZGFlNjAyZDg5YzUyNTRmOTI5YTdmODJhYjA4OWU1YmVh"
+              + "ZGIwMzcyNTE0MDNlYjI0OTcy");
 
   @Test
   void signsTheReferenceVector() {
@@ -50,7 +49,7 @@ class SignerTest {
         new String(Base64.getDecoder().decode(credentials.signature()), StandardCharsets.UTF_8);
 
     assertTrue(
-        Pattern.matches("synthetic-client:[0-9a-f]{128}", signature), "signature " + signature);
+        Pattern.matches("synthetic-client:[0-9a-f]{64}", signature), "signature " + signature);
   } // end method theSignatureIsTheClientIdAndALowercaseHexDigest
 
   @Test

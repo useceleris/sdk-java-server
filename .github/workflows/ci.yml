@@ -15,8 +15,8 @@ concurrency:
 jobs:
   # The whole check on every supported Java; 21 and 25 add Error Prone, NullAway
   # and the formatting check. No service stack: the live suites run against a
-  # private stack. The client resolves from Maven Central at the exact version
-  # pom.xml names, so it must be published before this build can pass.
+  # private stack. The build uses the client version on Maven Central that
+  # pom.xml names.
   verify:
     runs-on: ubuntu-24.04
     timeout-minutes: 30

@@ -16,7 +16,7 @@ Solve the problem in front of you with the simplest readable structure. No regis
 - Every fixed value lives in `Constants` as a package-private `static final` in SCREAMING_SNAKE_CASE. Validation rules live in `Validation`.
 - Delete code in the same change that obsoletes it.
 - Every public identifier traces to a requirement or recorded decision. The surface is pinned in one list in `PackageTest`.
-- Errors are `CelerisException` with `ErrorCode.CONFIGURATION`, naming every failed field and the rule it broke; never the value, the secret or a cause.
+- Errors are `CelerisException` with `ErrorCode.CONFIGURATION`, naming every failed field and the rule it broke; never the value, the secret or a cause. A refused HTTP publish is `HttpPublishException`, and a request that does not complete fails with the `HttpClient`'s own error.
 - Golden vectors come from independent implementations, never from the code under test.
 - Tests are grouped by behaviour in topic files. The programs in `examples/` compile with the tests.
 - Before completion, review the full diff for anything deletable without weakening behaviour or tests.
@@ -32,6 +32,6 @@ Every method, constructor and named type whose body spans lines ends with a mark
 ## Checks
 
 - `./mvnw verify` runs everything, and CI repeats it on Java 17, 21 and 25: compilation with every lint as an error; the linters Error Prone and NullAway and the formatter google-java-format on Java 21 and newer; the layout rules (`LayoutTest`); the unit suites, including the signing vectors and the package checks (pinned surface, nothing printed, every Java block in the README compiled by `ReadmeTest`); and the Javadoc.
-- `./mvnw verify -Plive` runs the acceptance suites against a real Celeris stack, reading `CELERIS_WS_URL`, `CELERIS_CLIENT_ID` and `CELERIS_SIGNING_SECRET` from a gitignored `.env` or the environment.
+- `./mvnw verify -Plive` runs the acceptance suites against a real Celeris stack, reading `CELERIS_WS_URL`, `CELERIS_APP_ID`, `CELERIS_CLIENT_ID`, `CELERIS_SIGNING_SECRET`, `CELERIS_WEBHOOK_SECRET` and `CELERIS_WEBHOOK_PORT` from a gitignored `.env` or the environment.
 - `./mvnw -Pmutation test-compile org.pitest:pitest-maven:mutationCoverage` runs mutation testing.
-- The build resolves the client at the exact version `pom.xml` names; until that version is on Maven Central, install it from `sdk-java-client` with `./mvnw install`.
+- The build resolves the client at the exact version `pom.xml` names. That version is a release on Maven Central. The README development section shows how to build against a client snapshot. `make release-check` and `make publish` refuse a snapshot client.

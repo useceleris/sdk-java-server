@@ -72,8 +72,8 @@ class ValidationTest {
             "channels.references[0]: " + CHARACTER_RULE + ".",
             channels("é"),
             "channels.references[0]: " + CHARACTER_RULE + ".",
-            channels("x".repeat(256)),
-            "channels.references[0]: Must be at most 255 characters.",
+            channels("x".repeat(129)),
+            "channels.references[0]: Must be at most 128 characters.",
             channels("", "", "a"),
             "channels.references[0]: Must not be empty. channels.references[1]: Must not be"
                 + " empty.");
@@ -84,7 +84,7 @@ class ValidationTest {
 
   @Test
   void channelReferenceCharacterClassHasExactEdges() {
-    assertDoesNotThrow(() -> channels("azAZ09-_", "x".repeat(255), "x").build());
+    assertDoesNotThrow(() -> channels("azAZ09-_", "x".repeat(128), "x").build());
 
     for (String character : List.of("`", "{", "@", "[", "/", ":", " ", ".", "٠", "\n")) {
       assertConfiguration(

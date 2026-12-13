@@ -14,8 +14,8 @@ concurrency:
 
 jobs:
   release-versions:
-    # A production release always starts from the reviewed release branch.
-    if: github.ref == 'refs/heads/release'
+    # A maintainer starts this workflow manually, from main only.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -25,7 +25,7 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
-      - name: Reject snapshot server and client versions
+      - name: Reject snapshot versions and existing tags
         shell: bash
         run: |
           for expression in project.version celeris-client.version; do
@@ -38,9 +38,19 @@ jobs:
             esac
           done
 
+          version="$(./mvnw -q -ntp help:evaluate -Dexpression=project.version -DforceStdout)"
+          status=0
+          git ls-remote --exit-code --tags origin "refs/tags/v$version" > /dev/null || status=$?
+          if [[ "$status" -eq 0 ]]; then
+            echo "Tag v$version exists; set a new version."
+            exit 1
+          elif [[ "$status" -ne 2 ]]; then
+            exit "$status"
+          fi
+
   # Keep the release gated by every check that protects ordinary changes.
   verify:
-    if: github.ref == 'refs/heads/release'
+    if: github.ref == 'refs/heads/main'
     needs: release-versions
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -59,8 +69,8 @@ jobs:
       - run: ./mvnw -B -ntp verify
 
   release:
-    # A maintainer starts this workflow manually, from the release branch only.
-    if: github.ref == 'refs/heads/release'
+    # A maintainer starts this workflow manually, from main only.
+    if: github.ref == 'refs/heads/main'
     needs: [release-versions, verify]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
