@@ -39,7 +39,7 @@ been published to Maven Central.
 
 ## What the workflow checks
 
-Run the workflow manually from the protected `release` branch. It first runs
+Run the workflow manually from `main`. It first runs
 the ordinary CI gate, `./mvnw -B -ntp verify`, on Java 17, 21 and 25.
 
 Only after every check passes does the release job run
@@ -60,7 +60,7 @@ the server version with:
 make version VERSION=1.0.1
 ```
 
-Commit and merge the changes into `release`, then select that branch when
+Merge the changes into `main` through a pull request, then select `main` when
 starting **Release** in GitHub Actions.
 
 ## Snapshot releases from `main`
@@ -80,9 +80,8 @@ artifacts are mutable, do not require Portal approval, and must never receive a
 release tag. `make publish` deliberately refuses snapshot server or client
 versions.
 
-`release.yml` never publishes snapshots. Only a reviewed, non-SNAPSHOT
-`release` commit may pass through the workflow and reach the manual Portal
-approval step.
+`release.yml` never publishes snapshots. Only a reviewed, non-SNAPSHOT `main`
+commit may pass through the workflow and reach the manual Portal approval step.
 
 ## Publish and tag
 
@@ -91,11 +90,11 @@ After the workflow reports a validated deployment:
 1. Inspect the deployment in Central Portal and click **Publish**.
 2. Wait for its status to become **Published** and confirm that version is
    available from Maven Central.
-3. Before changing the release branch to the next snapshot version, tag the
-   exact release commit:
+3. Before changing `main` to the next snapshot version, tag the exact commit
+   that the release run used:
 
    ```sh
-   git switch release
+   git switch main
    git pull --ff-only
    git status --short
    git tag -s v1.0.1 -m "v1.0.1"
@@ -118,7 +117,7 @@ After the workflow reports a validated deployment:
 
 ## Failed or repeated runs
 
-If a check fails before the Central upload, fix the release branch and rerun
+If a check fails before the Central upload, fix `main` and rerun
 the workflow using the same version. If the Central upload succeeds, do not
 rerun it for that version: inspect, publish or drop that deployment in the
 Portal first. Once a version has been published, it is immutable; never reuse
