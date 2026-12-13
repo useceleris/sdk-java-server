@@ -11,12 +11,12 @@ Mints Celeris credentials on a trusted server. Your server authenticates a user,
 <dependency>
   <groupId>com.useceleris</groupId>
   <artifactId>celeris-server</artifactId>
-  <version>1.0.0</version>
+  <version>2.0.0</version>
 </dependency>
 ```
 
 ```kotlin
-implementation("com.useceleris:celeris-server:1.0.0")
+implementation("com.useceleris:celeris-server:2.0.0")
 ```
 
 Java 17 or newer, module `com.useceleris.server`. It signs and sends with the JDK alone (`javax.crypto` and `java.net.http`) and brings in the client, `com.useceleris:celeris-client`, for the credential types and errors; `requires com.useceleris.server;` reads the client too.
